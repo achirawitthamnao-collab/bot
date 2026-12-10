@@ -1,0 +1,4 @@
+- [Replit publish database flow](replit-publish-database.md) — production schema is applied from the development schema during Publish.
+- [Discord bot health path](discord-bot-health-path.md) — reserve `/bot` for the bot’s `I am alive!` response; the web app owns `/`.
+- [Bot legacy state paths](discord-bot-state-paths.md) — relative JSON imports resolve from the Relationship Tracker artifact’s working directory.
+- [Discord application command sync](application-command-sync.md) — sync global commands once per process and retry failed syncs with backoff, not on every reconnect.
