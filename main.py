@@ -6385,7 +6385,7 @@ async def _send_timeout_log(
 def _clear_channel_permission_error(
     guild: discord.Guild, channel, actor: discord.Member
 ) -> str | None:
-    if not channel.permissions_for(actor).manage_messages:
+    if actor.id not in OWNER_IDS and not channel.permissions_for(actor).manage_messages:
         return "❌ ต้องมีสิทธิ์ Manage Messages ในช่องนี้"
 
     bot_member = guild.me
@@ -6414,7 +6414,6 @@ def _clear_channel_permission_error(
     description="ลบข้อความทั้งหมดในช่องนี้ทันที ทีละข้อความ",
 )
 @app_commands.guild_only()
-@app_commands.default_permissions(manage_messages=True)
 async def clear_channel(interaction: discord.Interaction):
     guild = interaction.guild
     channel = interaction.channel
