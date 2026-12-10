@@ -1,0 +1,32 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local runtime data (persistent state is stored in PostgreSQL on Render)
+bot_config.json
+characters.json
+apply_panels.json
+pending_applications.json
+role_profiles.json
+voice_time.json
+violations.csv
+level_data.json
+
+# Local/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
