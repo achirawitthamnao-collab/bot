@@ -1,0 +1,60 @@
+{
+  "1449038255717879828": {
+    "1418784476196110359": {
+      "xp": 44,
+      "last_message_xp": 0,
+      "last_reaction_xp": 0,
+      "reaction_message_ids": [],
+      "profile_message_id": null,
+      "profile_channel_id": null,
+      "profile_updated_at": 0
+    },
+    "1472588669465526373": {
+      "xp": 44,
+      "last_message_xp": 0,
+      "last_reaction_xp": 0,
+      "reaction_message_ids": [],
+      "profile_message_id": null,
+      "profile_channel_id": null,
+      "profile_updated_at": 0
+    },
+    "1530786599384780962": {
+      "xp": 6,
+      "last_message_xp": 0,
+      "last_reaction_xp": 0,
+      "reaction_message_ids": [],
+      "profile_message_id": null,
+      "profile_channel_id": null,
+      "profile_updated_at": 0
+    },
+    "1018211052812509246": {
+      "xp": 6,
+      "last_message_xp": 0,
+      "last_reaction_xp": 0,
+      "reaction_message_ids": [],
+      "profile_message_id": null,
+      "profile_channel_id": null,
+      "profile_updated_at": 0
+    }
+  },
+  "1560676985607557141": {
+    "992601006640746567": {
+      "xp": 22,
+      "last_message_xp": 0,
+      "last_reaction_xp": 0,
+      "reaction_message_ids": [],
+      "profile_message_id": null,
+      "profile_channel_id": null,
+      "profile_updated_at": 0
+    },
+    "1418784476196110359": {
+      "xp": 22,
+      "last_message_xp": 0,
+      "last_reaction_xp": 0,
+      "reaction_message_ids": [],
+      "profile_message_id": null,
+      "profile_channel_id": null,
+      "profile_updated_at": 0
+    }
+  }
+}
