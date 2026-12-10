@@ -195,7 +195,21 @@ async def scan_message(message: discord.Message, groq_client) -> tuple[bool, str
     return True, f"{len(images)} รูป | score={score} | {', '.join(matched[:5])} | {snippet}"
 
 # ===== CONFIG =====
-OWNER_IDS = [1418784476196110359]
+# Bot owners are configured through OWNER_IDS (comma-separated) or OWNER_ID.
+# Keep the original owner as a safe fallback so a missing Render variable
+# never locks the bot owner out of the bot.
+_DEFAULT_OWNER_ID = "1418784476196110359"
+_raw_owner_ids = os.getenv("OWNER_IDS") or os.getenv("OWNER_ID") or _DEFAULT_OWNER_ID
+OWNER_IDS: list[int] = []
+for _owner_id in _raw_owner_ids.split(","):
+    try:
+        _parsed_owner_id = int(_owner_id.strip())
+        if _parsed_owner_id > 0 and _parsed_owner_id not in OWNER_IDS:
+            OWNER_IDS.append(_parsed_owner_id)
+    except ValueError:
+        print(f"⚠️ Ignoring invalid owner ID: {_owner_id!r}")
+if not OWNER_IDS:
+    OWNER_IDS = [int(_DEFAULT_OWNER_ID)]
 SYSTEM_ENABLED = True
 LOG_CHANNEL_ID: int | None = _cfg.get("log_channel_id")
 
