@@ -34,7 +34,6 @@ try:
 except ImportError:
     apply_system = None  # optional — bot still runs without apply_system
 from PIL import Image, ImageDraw, ImageFont, ImageOps
-from leveling_system import LevelingSystem
 
 load_dotenv()
 
@@ -888,20 +887,8 @@ intents.members = True
 intents.voice_states = True
 intents.reactions = True
 
-class RelationshipBot(commands.Bot):
-    async def close(self):
-        try:
-            await super().close()
-        finally:
-            system = globals().get("leveling_system")
-            if system is not None:
-                await system.close()
-
-
-bot = RelationshipBot(command_prefix="!", intents=intents)
+bot = commands.Bot(command_prefix="!", intents=intents)
 set_readiness_check(bot.is_ready)
-leveling_system = LevelingSystem(bot, CONFIG_FILE)
-leveling_system.register()
 
 if apply_system is not None:
     apply_system.setup(bot, OWNER_IDS, lambda: LOG_CHANNEL_ID)
@@ -1677,7 +1664,6 @@ async def on_ready():
         bot.loop.create_task(cleanup_spam_dicts())
     if not daily_study_post.is_running():
         daily_study_post.start()
-    leveling_system.start()
 
     # หมายเหตุ: ปิดการออกจากกลุ่มอัตโนมัติแล้ว บอทจะออกจากกลุ่มก็ต่อเมื่อ
     # เจ้าของสั่งผ่าน /botoutallserver เท่านั้น (leave_if_owner_absent ยังอยู่
@@ -2309,11 +2295,6 @@ async def leave_disable(interaction: discord.Interaction):
 
 @bot.event
 async def on_member_join(member: discord.Member):
-    try:
-        await leveling_system.handle_member_join(member)
-    except Exception as error:
-        print(f"bot directory: member-join handler failed: {error}")
-
     config = _welcome_config(member.guild.id)
     if not config or not config.get("enabled", True):
         return
@@ -4056,10 +4037,6 @@ async def on_message(message):
     if message.author == bot.user:
         return
     if not SYSTEM_ENABLED:
-        try:
-            await leveling_system.award_message(message)
-        except Exception as error:
-            print(f"leveling: message XP handler failed: {error}")
         return
 
     raw = message.content.strip()
@@ -4256,11 +4233,6 @@ async def on_message(message):
                         pass
             return
 
-    try:
-        await leveling_system.award_message(message)
-    except Exception as error:
-        print(f"leveling: message XP handler failed: {error}")
-
     if message.channel.id in AI_CHANNELS and not message.author.bot:
         ai_lang = AI_CHANNELS[message.channel.id]
         await handle_ai_reply(message, ai_lang)
@@ -4356,11 +4328,6 @@ async def on_voice_state_update(member, before, after):
     if after.channel and after.channel != before.channel:
         await kick_bots_if_no_humans(after.channel)
 
-    try:
-        await leveling_system.handle_voice_state(member, before, after)
-    except Exception as error:
-        print(f"leveling: voice-state handler failed: {error}")
-
     if not SYSTEM_ENABLED or member.bot or member.id in OWNER_IDS:
         return
 
@@ -4382,11 +4349,6 @@ async def on_voice_state_update(member, before, after):
 # ===== REACTION EVENTS =====
 @bot.event
 async def on_raw_reaction_add(payload):
-    try:
-        await leveling_system.award_reaction(payload)
-    except Exception as error:
-        print(f"leveling: reaction XP handler failed: {error}")
-
     if payload.member is None or payload.member.bot:
         return
 
