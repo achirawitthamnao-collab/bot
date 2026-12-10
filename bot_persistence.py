@@ -1,4 +1,8 @@
-"""Durable JSON-document storage for Discord bot state."""
+"""JSON-file storage for Discord bot state.
+
+Set BOT_DATA_DIR to a persistent directory (for example /var/data on a
+Render Persistent Disk) to keep data across deploys and restarts.
+"""
 
 from __future__ import annotations
 
@@ -8,93 +12,58 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from psycopg.types.json import Jsonb
-from psycopg_pool import ConnectionPool
+_LOCK = threading.RLock()
 
 
-_pool: ConnectionPool | None = None
-_pool_opened = False
-_pool_lock = threading.Lock()
+def _data_dir() -> Path:
+    """Return the configured data directory, or the project directory."""
+    raw = os.environ.get("BOT_DATA_DIR", "").strip()
+    directory = Path(raw) if raw else Path(".")
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory
 
 
-def _get_pool() -> ConnectionPool:
-    """Open PostgreSQL and ensure the bot's state table exists."""
-    global _pool, _pool_opened
-
-    database_url = os.environ.get("DATABASE_URL")
-    if not database_url:
-        raise RuntimeError(
-            "DATABASE_URL is required for durable Discord bot state storage"
-        )
-
-    with _pool_lock:
-        if _pool is None:
-            _pool = ConnectionPool(
-                conninfo=database_url,
-                min_size=1,
-                max_size=4,
-                open=False,
-            )
-        if not _pool_opened:
-            _pool.open(wait=True, timeout=10)
-            # Bootstrap the table automatically on a fresh Render database.
-            with _pool.connection() as connection:
-                connection.execute(
-                    """
-                    CREATE TABLE IF NOT EXISTS discord_bot_state (
-                        store_key TEXT PRIMARY KEY,
-                        data JSONB NOT NULL,
-                        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-                    )
-                    """
-                )
-            _pool_opened = True
-
-    return _pool
+def _document_path(store_key: str) -> Path:
+    """Build a JSON filename from an internal document key."""
+    if not store_key or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for ch in store_key):
+        raise ValueError(f"Invalid document key: {store_key!r}")
+    return _data_dir() / f"{store_key}.json"
 
 
 def load_document(store_key: str, legacy_path: str, default: Any) -> Any:
-    """Load a JSON document from PostgreSQL, migrating a legacy JSON file once."""
-    pool = _get_pool()
+    """Load a JSON document, importing the old project-root file if needed."""
+    path = _document_path(store_key)
 
-    with pool.connection() as connection:
-        row = connection.execute(
-            "SELECT data FROM discord_bot_state WHERE store_key = %s",
-            (store_key,),
-        ).fetchone()
-
-        if row is not None:
-            return row[0]
-
-        # Import existing JSON data on the first run after moving to PostgreSQL.
-        path = Path(legacy_path)
+    with _LOCK:
         if path.is_file():
             with path.open("r", encoding="utf-8") as file:
+                return json.load(file)
+
+        # Preserve JSON files that already exist in the project root when
+        # BOT_DATA_DIR is configured for a persistent disk.
+        legacy = Path(legacy_path)
+        if legacy.is_file() and legacy.resolve() != path.resolve():
+            with legacy.open("r", encoding="utf-8") as file:
                 data = json.load(file)
-            connection.execute(
-                """
-                INSERT INTO discord_bot_state (store_key, data)
-                VALUES (%s, %s)
-                ON CONFLICT (store_key) DO NOTHING
-                """,
-                (store_key, Jsonb(data)),
-            )
+            _write_json(path, data)
             return data
 
         return default
 
 
-def save_document(store_key: str, data: Any) -> None:
-    """Insert or replace a JSON document in PostgreSQL."""
-    pool = _get_pool()
+def _write_json(path: Path, data: Any) -> None:
+    """Write atomically so an interrupted save won't leave half a JSON file."""
+    temp_path = path.with_name(path.name + ".tmp")
+    with temp_path.open("w", encoding="utf-8") as file:
+        json.dump(data, file, ensure_ascii=False, indent=2)
+        file.write("\n")
+        file.flush()
+        os.fsync(file.fileno())
+    os.replace(temp_path, path)
 
-    with pool.connection() as connection:
-        connection.execute(
-            """
-            INSERT INTO discord_bot_state (store_key, data, updated_at)
-            VALUES (%s, %s, now())
-            ON CONFLICT (store_key)
-            DO UPDATE SET data = EXCLUDED.data, updated_at = now()
-            """,
-            (store_key, Jsonb(data)),
-        )
+
+def save_document(store_key: str, data: Any) -> None:
+    """Save or replace a JSON document."""
+    path = _document_path(store_key)
+    with _LOCK:
+        _write_json(path, data)
