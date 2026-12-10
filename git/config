@@ -1,0 +1,17 @@
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = false
+	logallrefupdates = true
+[remote "gitsafe-backup"]
+	url = git://gitsafe:5418/backup.git
+	fetch = +refs/heads/*:refs/remotes/gitsafe-backup/*
+	lfsurl = http://gitsafe:5419
+[lfs "http://gitsafe:5419"]
+	locksverify = false
+[remote "subrepl-shared"]
+	url = git+ssh://git@ssh.sisko.replit.dev:/home/runner/workspace
+	fetch = +refs/heads/*:refs/remotes/subrepl-shared/*
+	lfsurl = ssh://git@ssh.sisko.replit.dev/home/runner/workspace
+[lfs]
+	repositoryformatversion = 0
