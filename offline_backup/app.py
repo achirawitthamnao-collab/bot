@@ -3,6 +3,7 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
+from threading import Thread
 from flask import Flask, jsonify, request
 from nacl.exceptions import BadSignatureError
 from nacl.signing import VerifyKey
@@ -152,7 +153,7 @@ def gateway_status():
         return "ยังไม่ได้ตั้งค่า URL ตรวจ Gateway"
     try:
         req = urllib.request.Request(MAIN_READY_URL, headers={"User-Agent": "Sun-Offline-Backup/1.0"})
-        with urllib.request.urlopen(req, timeout=5) as response:
+        with urllib.request.urlopen(req, timeout=2) as response:
             body = json.loads(response.read().decode())
             return "ออนไลน์" if response.status == 200 and body.get("discord_connected") is True else "ออฟไลน์"
     except Exception:
@@ -219,6 +220,33 @@ def change_role(interaction, command):
         return reply("❌ เปลี่ยน role ไม่สำเร็จ ตรวจสิทธิ์และลำดับ role ของบอทสำรอง")
     return reply(("✅ เพิ่ม" if adding else "✅ ลบ") + f" role {role.get('name', role_id)} ให้สมาชิกเรียบร้อยแล้ว")
 
+
+def complete_role_interaction(interaction, command):
+    # Discord requires an initial interaction response within 3 seconds.
+    # The route defers immediately; this worker performs REST calls and sends
+    # the final ephemeral response through the interaction webhook.
+    try:
+        with app.app_context():
+            result = change_role(interaction, command)
+            result_data = result.get_json() or {}
+            message = result_data.get("data", {}).get("content", "ไม่สามารถดำเนินการได้")
+        token = interaction.get("token")
+        if not token or not APP_ID:
+            app.logger.error("Missing interaction token or backup application ID")
+            return
+        payload = json.dumps({"content": message, "flags": 64}).encode()
+        req = urllib.request.Request(
+            API + f"/webhooks/{APP_ID}/{token}",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=8):
+            pass
+    except Exception:
+        app.logger.exception("Could not send deferred role command result")
+
+
 @app.get("/")
 @app.get("/healthz")
 def health():
@@ -253,7 +281,8 @@ def interactions():
     if command == "config":
         return reply("**การตั้งค่าที่เปิดเผยได้**\n" + PUBLIC_CONFIG_TEXT)
     if command in ("role_add", "role_remove"):
-        return change_role(interaction, command)
+        Thread(target=complete_role_interaction, args=(interaction, command), daemon=True).start()
+        return jsonify({"type": 5, "data": {"flags": 64}})
     return reply("ไม่พบคำสั่งนี้ในระบบสำรอง")
 
 if __name__ == "__main__":
