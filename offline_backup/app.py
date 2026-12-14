@@ -258,10 +258,14 @@ def interactions():
     timestamp = request.headers.get("X-Signature-Timestamp", "")
     if not PUBLIC_KEY:
         return "Backup public key is not configured", 503
+    # Reject stale signed requests to reduce the risk of replay attacks.
     try:
+        signed_at = int(timestamp)
+        if abs(int(__import__("time").time()) - signed_at) > 300:
+            return "Expired request timestamp", 401
         VerifyKey(bytes.fromhex(PUBLIC_KEY)).verify(
             timestamp.encode() + request.get_data(), bytes.fromhex(signature))
-    except (BadSignatureError, ValueError):
+    except (BadSignatureError, ValueError, TypeError):
         return "Invalid request signature", 401
     interaction = request.get_json(silent=True) or {}
     if interaction.get("type") == 1:
