@@ -32,7 +32,7 @@ This is the recommended option when the backup must answer while the main Gatewa
    - `npx wrangler secret put BACKUP_BOT_TOKEN`
    - `npx wrangler secret put OWNER_IDS` (comma-separated Discord user IDs)
 7. In the backup Discord Application's **General Information**, copy its Public Key. In **Installation**, ensure it is installed to the server. Set **Interactions Endpoint URL** to `https://YOUR-WORKER.workers.dev/interactions`.
-8. Register the seven backup slash commands once from the `offline_backup` folder. Set `BACKUP_APPLICATION_ID` and `BACKUP_BOT_TOKEN` in your local terminal environment, install the Python requirements, then run `python register_commands.py`.
+8. Register the seven backup slash commands once from the `offline_backup` folder. On Windows PowerShell, set `$env:BACKUP_APPLICATION_ID="your_application_id"` and `$env:BACKUP_BOT_TOKEN="your_backup_bot_token"`, then run `python -m pip install -r requirements.txt` and `python register_commands.py`. Do not paste the token into GitHub or commit it.
 9. Set the Worker's `MAIN_BOT_READY_URL` and `PUBLIC_CONFIG_TEXT` variables in `wrangler.toml`, then deploy again if you changed them.
 
 The Worker uses Discord's signed Interactions endpoint; it does not connect to the Gateway. Keep the backup bot invited to the server for REST role changes. Global slash-command propagation can take time.
