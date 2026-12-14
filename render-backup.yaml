@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: sun-offline-backup
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: offline_backup
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: BACKUP_APPLICATION_ID
+        sync: false
+      - key: BACKUP_PUBLIC_KEY
+        sync: false
+      - key: BACKUP_BOT_TOKEN
+        sync: false
+      - key: OWNER_IDS
+        value: "1418784476196110359"
+      - key: MAIN_BOT_READY_URL
+        value: "https://sun-brack.onrender.com/bot/ready"
+      - key: PUBLIC_CONFIG_TEXT
+        value: "ใช้คำสั่ง /other เพื่ออ่านคู่มือ และติดต่อผู้ดูแลเมื่อจำเป็น"
