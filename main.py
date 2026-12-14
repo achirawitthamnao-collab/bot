@@ -5540,8 +5540,8 @@ async def backup_roles(interaction: discord.Interaction, member: discord.Member)
     guild = interaction.guild
     if guild is None:
         return await interaction.response.send_message("❌ ใช้ได้เฉพาะในเซิร์ฟเวอร์", ephemeral=True)
-    if member.id in (interaction.user.id, guild.owner_id) or member.bot:
-        return await interaction.response.send_message("❌ ไม่อนุญาตให้ลบ Role ของเป้าหมายนี้", ephemeral=True)
+    if member.bot:
+        return await interaction.response.send_message("❌ ไม่อนุญาตให้สำรองและลบ Role ของบัญชีบอท", ephemeral=True)
     me = guild.me or (guild.get_member(bot.user.id) if bot.user else None)
     if me is None or not me.guild_permissions.manage_roles:
         return await interaction.response.send_message("❌ บอทไม่มีสิทธิ์ Manage Roles", ephemeral=True)
