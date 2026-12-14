@@ -5488,7 +5488,10 @@ class RoleBackupConfirmView(discord.ui.View):
         if not eligible:
             return await interaction.followup.send("ℹ️ ไม่มี Role ที่บอทจัดการได้", ephemeral=True)
 
-        ROLE_BACKUPS.setdefault(str(guild.id), {})[str(member.id)] = {
+        guild_backups = ROLE_BACKUPS.setdefault(str(guild.id), {})
+        user_key = str(member.id)
+        previous_snapshot = guild_backups.get(user_key)
+        guild_backups[user_key] = {
             "guild_id": guild.id,
             "guild_name": guild.name,
             "user_id": member.id,
@@ -5500,6 +5503,12 @@ class RoleBackupConfirmView(discord.ui.View):
         try:
             _save_role_backups()
         except Exception as exc:
+            if previous_snapshot is None:
+                guild_backups.pop(user_key, None)
+                if not guild_backups:
+                    ROLE_BACKUPS.pop(str(guild.id), None)
+            else:
+                guild_backups[user_key] = previous_snapshot
             print(f"role backup save failed: {type(exc).__name__}: {exc}")
             return await interaction.followup.send("❌ บันทึก JSON ไม่สำเร็จ จึงไม่ได้ลบ Role", ephemeral=True)
 
