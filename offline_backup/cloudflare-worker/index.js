@@ -165,7 +165,6 @@ async function roleChange(interaction, command, env) {
   try {
     const [botUser, roles, target] = await Promise.all([
       discordApi(env, "/users/@me"),
-      null,
       discordApi(env, `/guilds/${guildId}/roles`),
       discordApi(env, `/guilds/${guildId}/members/${memberId}`)
     ]);
