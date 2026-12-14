@@ -33,4 +33,4 @@ The original Gateway bot and its existing commands remain unchanged. The other o
 - Role operations are owner-only, verify guild membership, reject @everyone/managed roles, check Manage Roles and role hierarchy, and use Discord REST API.
 - Host this service somewhere that does not sleep. A sleeping free service cannot guarantee offline command availability.
 - /config only displays PUBLIC_CONFIG_TEXT; it does not read or expose the main bot's private config.
-- /other explains the backup commands and main bot feature groups. It does not claim to be a live exhaustive inventory of every command.
+- /other lists the 47 slash-command handlers discovered in main.py when this backup branch was prepared. Update the guide when main.py adds or removes commands.
