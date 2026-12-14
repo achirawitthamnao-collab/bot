@@ -303,6 +303,84 @@ def save_characters(data: dict):
 
 
 characters_data: dict = load_characters()
+# ===== MEMBER LANGUAGE PREFERENCES =====
+USER_LANGUAGES: dict[str, str] = {str(k): str(v) for k, v in (_cfg.get("user_languages") or {}).items()}
+TRANSLATION_CACHE: dict[tuple[str, str], str] = {}
+TRANSLATION_CACHE_LIMIT = 2000
+LANGUAGE_NAMES = {
+    "th": "Thai", "en": "English", "zh": "Chinese (Simplified)",
+    "ja": "Japanese", "ko": "Korean", "es": "Spanish",
+    "fr": "French", "de": "German", "vi": "Vietnamese",
+    "id": "Indonesian",
+}
+
+async def translate_bot_text(text: str, language: str) -> str:
+    """Translate bot-authored text and preserve Discord syntax and code."""
+    text = str(text or "")
+    if not text or language not in LANGUAGE_NAMES:
+        return text
+    cache_key = (language, text)
+    if cache_key in TRANSLATION_CACHE:
+        return TRANSLATION_CACHE[cache_key]
+    prompt = (
+        f"Translate this Discord bot message into {LANGUAGE_NAMES[language]}. "
+        "Return only the translation. Preserve markdown, emojis, URLs, slash command "
+        "names, code blocks, inline code, mentions, numbers and placeholders exactly. "
+        "Never translate code. Keep the meaning and concise tone.\n\n"
+        f"TEXT:\n{text}"
+    )
+    try:
+        response = await asyncio.wait_for(asyncio.to_thread(
+            groq_client.chat.completions.create,
+            model=GROQ_MODEL,
+            messages=[
+                {"role": "system", "content": "You are a careful localization translator for Discord bots."},
+                {"role": "user", "content": prompt},
+            ],
+            temperature=0.1,
+            max_tokens=min(1800, max(200, len(text) * 2)),
+        ), timeout=12)
+        translated = (response.choices[0].message.content or "").strip()
+        if not translated:
+            return text
+        if len(TRANSLATION_CACHE) >= TRANSLATION_CACHE_LIMIT:
+            TRANSLATION_CACHE.clear()
+        TRANSLATION_CACHE[cache_key] = translated
+        return translated
+    except Exception as exc:
+        print(f"translation failed ({language}): {type(exc).__name__}: {exc}")
+        return text
+
+
+async def translate_bot_embed(embed: discord.Embed, language: str) -> discord.Embed:
+    data = embed.to_dict()
+    if data.get("title"):
+        data["title"] = await translate_bot_text(data["title"], language)
+    if data.get("description"):
+        data["description"] = await translate_bot_text(data["description"], language)
+    for field in data.get("fields", []):
+        if field.get("name"):
+            field["name"] = await translate_bot_text(field["name"], language)
+        if field.get("value"):
+            field["value"] = await translate_bot_text(field["value"], language)
+    if data.get("footer", {}).get("text"):
+        data["footer"]["text"] = await translate_bot_text(data["footer"]["text"], language)
+    if data.get("author", {}).get("name"):
+        data["author"]["name"] = await translate_bot_text(data["author"]["name"], language)
+    return discord.Embed.from_dict(data)
+
+
+def get_member_language(user_id: int) -> str:
+    return USER_LANGUAGES.get(str(user_id), "th")
+
+
+def save_member_language(user_id: int, language: str) -> None:
+    USER_LANGUAGES[str(user_id)] = language
+    cfg = load_config()
+    cfg["user_languages"] = USER_LANGUAGES
+    save_config(cfg)
+
+
 ROLE_PROFILES_FILE = "role_profiles.json"
 role_profiles_data: dict = load_document("role_profiles", ROLE_PROFILES_FILE, {})
 
@@ -6850,6 +6928,35 @@ async def kickall(interaction: discord.Interaction):
 
 
 @bot.tree.command(
+    name="language",
+    description="เลือกภาษาที่บอตใช้ตอบกลับคุณ",
+)
+@app_commands.describe(language="ภาษาที่ต้องการให้บอตใช้ตอบกลับ")
+@app_commands.choices(language=[
+    app_commands.Choice(name="🇹🇭 ไทย", value="th"),
+    app_commands.Choice(name="🇺🇸 English", value="en"),
+    app_commands.Choice(name="🇨🇳 中文 (简体)", value="zh"),
+    app_commands.Choice(name="🇯🇵 日本語", value="ja"),
+    app_commands.Choice(name="🇰🇷 한국어", value="ko"),
+    app_commands.Choice(name="🇪🇸 Español", value="es"),
+    app_commands.Choice(name="🇫🇷 Français", value="fr"),
+    app_commands.Choice(name="🇩🇪 Deutsch", value="de"),
+    app_commands.Choice(name="🇻🇳 Tiếng Việt", value="vi"),
+    app_commands.Choice(name="🇮🇩 Bahasa Indonesia", value="id"),
+])
+async def language_command(interaction: discord.Interaction, language: app_commands.Choice[str]):
+    save_member_language(interaction.user.id, language.value)
+    labels = {
+        "th": f"ตั้งค่าภาษาของคุณเป็น **{LANGUAGE_NAMES[language.value]}** แล้ว",
+        "en": f"Your language is now **{LANGUAGE_NAMES[language.value]}**.",
+    }
+    await interaction.response.send_message(
+        labels.get(language.value, f"Language set to **{LANGUAGE_NAMES[language.value]}**."),
+        ephemeral=True,
+    )
+
+
+@bot.tree.command(
     name="other",
     description="คู่มือการใช้คำสั่งทั้งหมดสำหรับสมาชิกใหม่",
 )
@@ -6931,6 +7038,9 @@ async def other(interaction: discord.Interaction):
             color=discord.Color.blurple(),
         ),
     ]
+    selected_language = get_member_language(interaction.user.id)
+    if selected_language != "th":
+        pages = [await translate_bot_embed(page, selected_language) for page in pages]
     await interaction.response.send_message(embeds=pages, ephemeral=True)
 
 
