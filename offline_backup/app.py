@@ -30,21 +30,86 @@ COMMANDS = [
         {"type": 8, "name": "role", "description": "Role ที่ต้องการลบ", "required": True}]},
 ]
 
-GUIDE = (
-    "**คู่มือเริ่มต้นใช้งานบอท**\n"
-    "• /help — ดูรายการคำสั่งสำรอง\n"
-    "• /status — ตรวจสอบระบบสำรองและ Gateway Bot\n"
-    "• /info — อ่านข้อมูลเกี่ยวกับบอท\n"
-    "• /other — เปิดคู่มือฉบับนี้\n"
-    "• /config — ดูการตั้งค่าที่ผู้ดูแลอนุญาตให้เปิดเผย\n"
-    "• /role_add member role — เพิ่ม role ให้สมาชิก (เจ้าของบอทเท่านั้น)\n"
-    "• /role_remove member role — ลบ role จากสมาชิก (เจ้าของบอทเท่านั้น)\n\n"
-    "**คำสั่งของบอทหลัก**\n"
-    "บอทหลักมีคำสั่งเพิ่มเติมในกลุ่ม AI, แบบฟอร์มและสมัครสมาชิก, ข้อความต้อนรับ/ลา, "
-    "จัดการเสียง, ดูแลสมาชิก และเครื่องมือผู้ดูแล คำสั่งเหล่านั้นต้องใช้ Gateway Bot หลักที่ออนไลน์อยู่ "
-    "โปรดดูรายการคำสั่งของแอปบอทหลักในเมนู / ของ Discord เพื่อดูคำสั่งทั้งหมดที่เปิดใช้ในเซิร์ฟเวอร์\n\n"
-    "**หมายเหตุ:** ระบบสำรองเป็น Discord Application แยกต่างหาก จึงต้องเชิญบอทสำรองเข้ามาในเซิร์ฟเวอร์ด้วย"
-)
+GUIDE_EMBEDS = [
+    {
+        "title": "คู่มือ Sun — คำสั่งทั่วไปและ AI",
+        "description": (
+            "• /help — ดูคำสั่งสำรอง\n"
+            "• /status — เช็กระบบสำรองและ Gateway Bot\n"
+            "• /info — ข้อมูลบอท\n"
+            "• /other — คู่มือคำสั่งทั้งหมด\n"
+            "• /config — ดูการตั้งค่าที่เปิดเผยได้\n"
+            "• /setai channel language — ตั้งห้อง AI และภาษา\n"
+            "• /unsetai channel — ยกเลิกห้อง AI\n"
+            "• /clearai — ล้างประวัติ AI ของตัวเองในห้องนี้\n"
+            "• /quiz — เริ่มแบบทดสอบ AI เพื่อทายสัตว์และรับ role\n"
+            "• /studynow — ส่งประโยคภาษาอังกฤษประจำวัน (เจ้าของเท่านั้น)\n"
+            "• /phpnow — ส่งโค้ด PHP ประจำวัน (เจ้าของเท่านั้น)\n"
+            "• /webnow — ส่งโค้ด HTML/CSS/JS ประจำวัน (เจ้าของเท่านั้น)"
+        )
+    },
+    {
+        "title": "คู่มือ Sun — ฟอร์มและข้อความต้อนรับ/ลา",
+        "description": (
+            "• /welcome_setup channel — ตั้งค่าการ์ดต้อนรับ\n"
+            "• /welcome_preview — ดูตัวอย่างการ์ดต้อนรับ\n"
+            "• /welcome_config — ดูค่าการ์ดต้อนรับ\n"
+            "• /welcome_disable — ปิดการ์ดต้อนรับ\n"
+            "• /leave_setup channel — ตั้งค่าการ์ดลา\n"
+            "• /leave_preview — ดูตัวอย่างการ์ดลา\n"
+            "• /leave_config — ดูค่าการ์ดลา\n"
+            "• /leave_disable — ปิดการ์ดลา\n"
+            "• /setup_form — สร้างฟอร์มพร้อมเลือกห้อง/role/รูป/คำถาม\n"
+            "• /form_create name — สร้างฟอร์มใหม่\n"
+            "• /form_edit form — แก้หัวข้อ คำอธิบาย หรือรูปฟอร์ม\n"
+            "• /form_questions form — แก้คำถาม (สูงสุด 5 ข้อ)\n"
+            "• /form_panel form channel — โพสต์แผงฟอร์ม\n"
+            "• /form_list — ดูฟอร์มทั้งหมด\n"
+            "• /form_delete form — ลบฟอร์มและแผง\n"
+            "• /setcharacter — เปิดฟอร์มตัวละคร\n"
+            "• /setcharacter_questions — ทางลัดแก้คำถามฟอร์มตัวละคร\n"
+            "• /from_member — ตั้งแผงลงทะเบียนสมาชิกและมอบ role\n"
+            "• /setcharacter_role — คำสั่งเก่า ใช้ /from_member แทน\n"
+            "• /removecharacter_panel — ลบแผงฟอร์มตัวละคร"
+        )
+    },
+    {
+        "title": "คู่มือ Sun — Role, ดูแลสมาชิก และเสียง",
+        "description": (
+            "• /role_profiles role — ส่งรูปโปรไฟล์สมาชิกใน role นั้น\n"
+            "• /role_add member role — เพิ่ม role (เจ้าของบอทเท่านั้น)\n"
+            "• /role_remove member role — ลบ role (เจ้าของบอทเท่านั้น)\n"
+            "• /role_add_all role — เพิ่ม role ให้สมาชิกทั้งหมด (เจ้าของเท่านั้น)\n"
+            "• /role_remove_all role — ลบ role จากสมาชิกทั้งหมด (เจ้าของเท่านั้น)\n"
+            "• /setup_roles — ตั้งค่าระบบ reaction role\n"
+            "• /clear_roles — ล้าง role ที่สร้างโดยระบบ (เจ้าของเท่านั้น)\n"
+            "• /timeout member minutes — timeout สมาชิก (เจ้าของเท่านั้น)\n"
+            "• /timeoutall minutes — timeout สมาชิกที่บอทจัดการได้ (เจ้าของเท่านั้น)\n"
+            "• /kickall — เตะสมาชิกทั้งหมด (เจ้าของเท่านั้น)\n"
+            "• /clear_channel — ลบข้อความในช่องปัจจุบัน\n"
+            "• /move channel — ย้ายตัวเองเข้าสายเสียง\n"
+            "• /gather channel — รวมสมาชิกจากทุกสายเสียง (เจ้าของหรือผู้มี Move Members)\n"
+            "• /join channel — ให้บอทเข้าห้องเสียง\n"
+            "• /leave — ให้บอทออกจากห้องเสียง\n"
+            "• /calltime member — ดูเวลาสะสมในห้องเสียง"
+        )
+    },
+    {
+        "title": "คู่มือ Sun — ระบบผู้ดูแลและคำสั่งสำรอง",
+        "description": (
+            "• /setlog channel — ตั้งห้อง log (เจ้าของเท่านั้น)\n"
+            "• /system_on — เปิดระบบ (เจ้าของเท่านั้น)\n"
+            "• /system_off — ปิดระบบ (เจ้าของเท่านั้น)\n"
+            "• /botoutallserver — จัดการการออกจากเซิร์ฟเวอร์ (เจ้าของเท่านั้น)\n\n"
+            "**เมื่อ Gateway Bot หลักออฟไลน์**\n"
+            "ระบบสำรองแยกต่างหากยังรองรับ /help, /status, /info, /other, /config, "
+            "/role_add และ /role_remove เท่านั้น คำสั่งอื่นต้องรอ Gateway Bot หลักกลับมาออนไลน์\n\n"
+            "**วิธีใช้**\n"
+            "พิมพ์ / แล้วเลือกคำสั่ง จากนั้นกรอกตัวเลือกที่ Discord แสดง "
+            "คำสั่งที่มี member/role/channel ให้เลือกจากรายการที่แสดงบนหน้าจอ"
+        )
+    }
+]
 
 def api(method, path, payload=None, reason=None):
     if not TOKEN:
@@ -129,7 +194,15 @@ def change_role(interaction, command):
     bot_top = max((r.get("position", 0) for r in roles if str(r["id"]) in bot_role_ids), default=-1)
     if role.get("position", 0) >= bot_top:
         return reply("❌ role นี้อยู่สูงกว่าหรือเท่ากับ role สูงสุดของบอทสำรอง")
-    if not (int(bot_member.get("permissions", "0")) & (1 << 28)):
+    # Guild Member objects do not include a computed permissions field.
+    # Compute the bot's effective role permissions from the guild role list.
+    everyone_role = next((r for r in roles if str(r["id"]) == guild_id), None)
+    permission_bits = int(everyone_role.get("permissions", "0")) if everyone_role else 0
+    for bot_role in roles:
+        if str(bot_role["id"]) in bot_role_ids:
+            permission_bits |= int(bot_role.get("permissions", "0"))
+    is_admin = bool(permission_bits & (1 << 3))
+    if not is_admin and not (permission_bits & (1 << 28)):
         return reply("❌ บอทสำรองยังไม่มีสิทธิ์ Manage Roles")
     has_role = role_id in set(map(str, target.get("roles", [])))
     adding = command == "role_add"
@@ -172,7 +245,7 @@ def interactions():
         return reply("**Sun Backup Commands**\n" + "\n".join(
             f"• /{item['name']} — {item['description']}" for item in COMMANDS))
     if command == "other":
-        return reply(GUIDE)
+        return jsonify({"type": 4, "data": {"embeds": GUIDE_EMBEDS, "flags": 64}})
     if command == "status":
         return reply("**สถานะ Sun**\n• ระบบสำรอง: ออนไลน์\n• Gateway Bot: " + gateway_status())
     if command == "info":
