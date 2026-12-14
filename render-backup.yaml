@@ -16,7 +16,7 @@ services:
       - key: BACKUP_BOT_TOKEN
         sync: false
       - key: OWNER_IDS
-        value: "1418784476196110359"
+        sync: false
       - key: MAIN_BOT_READY_URL
         value: "https://sun-brack.onrender.com/bot/ready"
       - key: PUBLIC_CONFIG_TEXT
