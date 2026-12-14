@@ -1,0 +1,7 @@
+name = "sun-offline-command-backup"
+main = "index.js"
+compatibility_date = "2026-12-14"
+
+[vars]
+MAIN_BOT_READY_URL = "https://sun-brack.onrender.com/bot/ready"
+PUBLIC_CONFIG_TEXT = "ใช้คำสั่ง /other เพื่ออ่านคู่มือ และติดต่อผู้ดูแลเมื่อจำเป็น"
