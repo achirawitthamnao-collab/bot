@@ -21,6 +21,7 @@ characters.json
 apply_panels.json
 pending_applications.json
 role_profiles.json
+role_backups.json
 voice_time.json
 violations.csv
 level_data.json

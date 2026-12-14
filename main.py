@@ -306,6 +306,12 @@ characters_data: dict = load_characters()
 ROLE_PROFILES_FILE = "role_profiles.json"
 role_profiles_data: dict = load_document("role_profiles", ROLE_PROFILES_FILE, {})
 
+ROLE_BACKUPS: dict = load_document("role_backups", "role_backups.json", {})
+
+
+def _save_role_backups() -> None:
+    save_document("role_backups", ROLE_BACKUPS)
+
 
 def get_character_name(user_id: int, fallback_name: str) -> str:
     """Return the character name a user registered via /setcharacter, falling
@@ -5442,6 +5448,197 @@ async def _check_role_change(
             "เพราะ role นี้อยู่สูงกว่าหรือเท่ากับ role สูงสุดของบอท"
         )
     return None
+
+
+
+class RoleBackupConfirmView(discord.ui.View):
+    def __init__(self, owner_id: int, guild_id: int, member_id: int):
+        super().__init__(timeout=60)
+        self.owner_id = owner_id
+        self.guild_id = guild_id
+        self.member_id = member_id
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message("❌ เฉพาะผู้สั่งคำสั่งนี้เท่านั้น", ephemeral=True)
+            return False
+        return True
+
+    @discord.ui.button(label="ยืนยันบันทึกและลบ Role", style=discord.ButtonStyle.danger)
+    async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        self.stop()
+        guild = interaction.guild
+        if guild is None or guild.id != self.guild_id:
+            return await interaction.followup.send("❌ ไม่พบเซิร์ฟเวอร์เดิม", ephemeral=True)
+
+        member = guild.get_member(self.member_id)
+        if member is None:
+            try:
+                member = await guild.fetch_member(self.member_id)
+            except discord.HTTPException:
+                return await interaction.followup.send("❌ ไม่พบสมาชิกแล้ว", ephemeral=True)
+
+        me = guild.me or (guild.get_member(bot.user.id) if bot.user else None)
+        if me is None or not me.guild_permissions.manage_roles:
+            return await interaction.followup.send("❌ บอทไม่มีสิทธิ์ Manage Roles", ephemeral=True)
+
+        eligible = [r for r in member.roles if not r.is_default() and not r.managed and r < me.top_role]
+        skipped = sum(1 for r in member.roles if not r.is_default() and r not in eligible)
+        if not eligible:
+            return await interaction.followup.send("ℹ️ ไม่มี Role ที่บอทจัดการได้", ephemeral=True)
+
+        guild_backups = ROLE_BACKUPS.setdefault(str(guild.id), {})
+        user_key = str(member.id)
+        previous_snapshot = guild_backups.get(user_key)
+        guild_backups[user_key] = {
+            "guild_id": guild.id,
+            "guild_name": guild.name,
+            "user_id": member.id,
+            "username": str(member),
+            "display_name": member.display_name,
+            "captured_at": datetime.now(timezone.utc).isoformat(),
+            "roles": [{"name": r.name, "role_id": r.id} for r in eligible],
+        }
+        try:
+            _save_role_backups()
+        except Exception as exc:
+            if previous_snapshot is None:
+                guild_backups.pop(user_key, None)
+                if not guild_backups:
+                    ROLE_BACKUPS.pop(str(guild.id), None)
+            else:
+                guild_backups[user_key] = previous_snapshot
+            print(f"role backup save failed: {type(exc).__name__}: {exc}")
+            return await interaction.followup.send("❌ บันทึก JSON ไม่สำเร็จ จึงไม่ได้ลบ Role", ephemeral=True)
+
+        try:
+            await member.remove_roles(*eligible, reason=f"Role backup by owner {interaction.user.id}")
+        except (discord.Forbidden, discord.HTTPException) as exc:
+            print(f"backup_roles remove failed: {type(exc).__name__}: {exc}")
+            return await interaction.followup.send(
+                "⚠️ Backup ถูกบันทึกแล้ว แต่ลบ Role ได้ไม่ครบ ข้อมูลสำรองยังอยู่",
+                ephemeral=True,
+            )
+
+        result = f"✅ สำรอง {len(eligible)} Role และลบออกจาก {member.mention} แล้ว"
+        if skipped:
+            result += f"\nℹ️ ข้าม {skipped} Role ที่บอทจัดการไม่ได้"
+        await interaction.followup.send(result, ephemeral=True)
+
+    @discord.ui.button(label="ยกเลิก", style=discord.ButtonStyle.secondary)
+    async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.stop()
+        await interaction.response.edit_message(content="ยกเลิกแล้ว ไม่มีการเปลี่ยนแปลง", view=None)
+
+
+@bot.tree.command(name="backup_roles", description="สำรอง Role ของสมาชิกลง JSON แล้วลบ Role ที่จัดการได้")
+@app_commands.describe(member="สมาชิกที่ต้องการสำรองและลบ Role")
+async def backup_roles(interaction: discord.Interaction, member: discord.Member):
+    if not _owner_only_role_manager(interaction):
+        return await interaction.response.send_message("❌ เฉพาะเจ้าของบอทเท่านั้น", ephemeral=True)
+    guild = interaction.guild
+    if guild is None:
+        return await interaction.response.send_message("❌ ใช้ได้เฉพาะในเซิร์ฟเวอร์", ephemeral=True)
+    if member.id in (interaction.user.id, guild.owner_id) or member.bot:
+        return await interaction.response.send_message("❌ ไม่อนุญาตให้ลบ Role ของเป้าหมายนี้", ephemeral=True)
+    me = guild.me or (guild.get_member(bot.user.id) if bot.user else None)
+    if me is None or not me.guild_permissions.manage_roles:
+        return await interaction.response.send_message("❌ บอทไม่มีสิทธิ์ Manage Roles", ephemeral=True)
+    eligible = [r for r in member.roles if not r.is_default() and not r.managed and r < me.top_role]
+    if not eligible:
+        return await interaction.response.send_message("ℹ️ ไม่มี Role ที่บอทจัดการได้", ephemeral=True)
+    old = ROLE_BACKUPS.get(str(guild.id), {}).get(str(member.id))
+    warning = "\n⚠️ Backup เดิมจะถูกเขียนทับ" if old else ""
+    names = "\n".join("• " + discord.utils.escape_markdown(r.name) for r in eligible[:20])
+    if len(eligible) > 20:
+        names += f"\n• และอีก {len(eligible) - 20} Role"
+    await interaction.response.send_message(
+        f"⚠️ ยืนยันสำรองและลบ Role ของ {member.mention}\n{names}{warning}\n"
+        "จะไม่ลบ @everyone หรือ Role ที่บอทจัดการไม่ได้",
+        view=RoleBackupConfirmView(interaction.user.id, guild.id, member.id),
+        ephemeral=True,
+    )
+
+
+@bot.tree.command(name="restore_roles", description="คืน Role จาก JSON โดยค้นหาชื่อ Role")
+@app_commands.describe(member="สมาชิกที่ต้องการคืน Role")
+async def restore_roles(interaction: discord.Interaction, member: discord.Member):
+    if not _owner_only_role_manager(interaction):
+        return await interaction.response.send_message("❌ เฉพาะเจ้าของบอทเท่านั้น", ephemeral=True)
+    guild = interaction.guild
+    if guild is None:
+        return await interaction.response.send_message("❌ ใช้ได้เฉพาะในเซิร์ฟเวอร์", ephemeral=True)
+    me = guild.me or (guild.get_member(bot.user.id) if bot.user else None)
+    if me is None or not me.guild_permissions.manage_roles:
+        return await interaction.response.send_message("❌ บอทไม่มีสิทธิ์ Manage Roles", ephemeral=True)
+    snapshot = ROLE_BACKUPS.get(str(guild.id), {}).get(str(member.id))
+    if not isinstance(snapshot, dict) or not isinstance(snapshot.get("roles"), list):
+        return await interaction.response.send_message("❌ ไม่พบข้อมูลสำรอง", ephemeral=True)
+
+    await interaction.response.defer(ephemeral=True)
+    restored, missing, skipped, already = [], [], [], []
+    for entry in snapshot["roles"]:
+        if not isinstance(entry, dict) or not entry.get("name"):
+            continue
+        name = str(entry["name"])
+        matches = [r for r in guild.roles if r.name == name]
+        if not matches:
+            missing.append(name)
+            continue
+        if len(matches) > 1:
+            skipped.append(name + " (ชื่อซ้ำ)")
+            continue
+        role = matches[0]
+        if role.is_default() or role.managed or role >= me.top_role:
+            skipped.append(name)
+            continue
+        if role in member.roles:
+            already.append(name)
+            continue
+        try:
+            await member.add_roles(role, reason=f"Restore roles by owner {interaction.user.id}")
+            restored.append(name)
+            await asyncio.sleep(0.15)
+        except (discord.Forbidden, discord.HTTPException) as exc:
+            print(f"restore_roles failed for {name}: {type(exc).__name__}: {exc}")
+            skipped.append(name)
+
+    result = [
+        f"📦 ผลการคืน Role ให้ {member.mention}",
+        f"✅ คืนสำเร็จ: {len(restored)}",
+        f"ℹ️ มีอยู่แล้ว: {len(already)}",
+        f"⚠️ ไม่พบชื่อ: {len(missing)}",
+        f"⏭️ ข้าม/จัดการไม่ได้: {len(skipped)}",
+    ]
+    if missing:
+        result.append("ไม่พบ: " + ", ".join(missing[:15]))
+    if skipped:
+        result.append("ข้าม: " + ", ".join(skipped[:15]))
+    await interaction.followup.send("\n".join(result), ephemeral=True)
+
+
+@bot.tree.command(name="check_roles", description="ตรวจสอบข้อมูลสำรอง Role ของสมาชิก")
+@app_commands.describe(member="สมาชิกที่ต้องการตรวจสอบ")
+async def check_roles(interaction: discord.Interaction, member: discord.Member):
+    if not _owner_only_role_manager(interaction):
+        return await interaction.response.send_message("❌ เฉพาะเจ้าของบอทเท่านั้น", ephemeral=True)
+    if interaction.guild is None:
+        return await interaction.response.send_message("❌ ใช้ได้เฉพาะในเซิร์ฟเวอร์", ephemeral=True)
+    snapshot = ROLE_BACKUPS.get(str(interaction.guild.id), {}).get(str(member.id))
+    if not isinstance(snapshot, dict):
+        return await interaction.response.send_message("❌ ยังไม่มีข้อมูลสำรองของสมาชิกนี้", ephemeral=True)
+    names = [str(r.get("name")) for r in snapshot.get("roles", []) if isinstance(r, dict) and r.get("name")]
+    listing = "\n".join("• " + discord.utils.escape_markdown(n) for n in names[:30]) or "ไม่มี Role"
+    if len(names) > 30:
+        listing += f"\nและอีก {len(names) - 30} Role"
+    await interaction.response.send_message(
+        f"📦 ข้อมูลสำรอง Role\nสมาชิก: {member.mention}\n"
+        f"วันที่: {snapshot.get('captured_at', 'ไม่ทราบเวลา')}\n"
+        f"จำนวน: {len(names)}\n{listing}",
+        ephemeral=True,
+    )
+
 
 
 BULK_ACTION_DELAY = 0.25
