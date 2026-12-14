@@ -6849,6 +6849,91 @@ async def kickall(interaction: discord.Interaction):
     await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
 
+@bot.tree.command(
+    name="other",
+    description="คู่มือการใช้คำสั่งทั้งหมดสำหรับสมาชิกใหม่",
+)
+async def other(interaction: discord.Interaction):
+    """แสดงคู่มือคำสั่งหลักของ Sun แบ่งเป็นหมวดหมู่"""
+    pages = [
+        discord.Embed(
+            title="📘 คู่มือ Sun — คำสั่งทั่วไปและ AI",
+            description=(
+                "• `/quiz` — เริ่มแบบทดสอบ AI 10 ข้อเพื่อทายสัตว์และรับ role\n"
+                "• `/setai channel language` — ตั้งห้องสำหรับถาม AI และเลือกภาษา\n"
+                "• `/unsetai channel` — ยกเลิกห้อง AI ที่ตั้งไว้\n"
+                "• `/clearai` — ล้างประวัติ AI ของตัวเองในห้องนี้\n"
+                "• `/studynow` — ส่งประโยคภาษาอังกฤษประจำวัน (เจ้าของเท่านั้น)\n"
+                "• `/phpnow` — ส่งโค้ด PHP ประจำวัน (เจ้าของเท่านั้น)\n"
+                "• `/webnow` — ส่งโค้ด HTML/CSS/JS ประจำวัน (เจ้าของเท่านั้น)"
+            ),
+            color=discord.Color.blurple(),
+        ),
+        discord.Embed(
+            title="📝 คู่มือ Sun — ฟอร์มและข้อความต้อนรับ/ลา",
+            description=(
+                "• `/welcome_setup` — ตั้งค่าการ์ดต้อนรับสมาชิกใหม่\n"
+                "• `/welcome_preview` — ดูตัวอย่างการ์ดต้อนรับ\n"
+                "• `/welcome_config` — ดูการตั้งค่าการ์ดต้อนรับ\n"
+                "• `/welcome_disable` — ปิดการ์ดต้อนรับ\n"
+                "• `/leave_setup` — ตั้งค่าการ์ดลาออกจากเซิร์ฟเวอร์\n"
+                "• `/leave_preview` — ดูตัวอย่างการ์ดลา\n"
+                "• `/leave_config` — ดูการตั้งค่าการ์ดลา\n"
+                "• `/leave_disable` — ปิดการ์ดลา\n"
+                "• `/setup_form` — สร้างฟอร์มแบบครบขั้นตอน\n"
+                "• `/form_create` — สร้างฟอร์มใหม่\n"
+                "• `/form_edit` — แก้หัวข้อ คำอธิบาย หรือรูปฟอร์ม\n"
+                "• `/form_questions` — แก้คำถามของฟอร์ม (สูงสุด 5 ข้อ)\n"
+                "• `/form_panel` — โพสต์แผงฟอร์ม\n"
+                "• `/form_list` — ดูรายการฟอร์ม\n"
+                "• `/form_delete` — ลบฟอร์มและแผง\n"
+                "• `/setcharacter` — เปิดฟอร์มตัวละคร\n"
+                "• `/setcharacter_questions` — แก้คำถามฟอร์มตัวละคร\n"
+                "• `/from_member` — ตั้งแผงลงทะเบียนสมาชิกและมอบ role\n"
+                "• `/setcharacter_role` — คำสั่งเก่า แนะนำใช้ /from_member\n"
+                "• `/removecharacter_panel` — ลบแผงฟอร์มตัวละคร"
+            ),
+            color=discord.Color.blurple(),
+        ),
+        discord.Embed(
+            title="🛡️ คู่มือ Sun — Role และการดูแลสมาชิก",
+            description=(
+                "• `/role_profiles` — แสดงรูปโปรไฟล์สมาชิกใน role ที่เลือก\n"
+                "• `/role_add member role` — เพิ่ม role ให้สมาชิก (เจ้าของเท่านั้น)\n"
+                "• `/role_remove member role` — ลบ role จากสมาชิก (เจ้าของเท่านั้น)\n"
+                "• `/role_add_all` — เพิ่ม role ให้สมาชิกทั้งหมด (เจ้าของเท่านั้น)\n"
+                "• `/role_remove_all` — ลบ role จากสมาชิกทั้งหมด (เจ้าของเท่านั้น)\n"
+                "• `/setup_roles` — ตั้งค่าระบบ reaction role (เจ้าของเท่านั้น)\n"
+                "• `/clear_roles` — ล้าง role ที่ระบบสร้าง (เจ้าของเท่านั้น)\n"
+                "• `/timeout member minutes` — timeout สมาชิก (เจ้าของเท่านั้น)\n"
+                "• `/timeoutall minutes` — timeout สมาชิกที่บอทจัดการได้ (เจ้าของเท่านั้น)\n"
+                "• `/kickall` — เตะสมาชิกทั้งหมด (เจ้าของเท่านั้น)\n"
+                "• `/clear_channel` — ลบข้อความในช่องปัจจุบัน"
+            ),
+            color=discord.Color.blurple(),
+        ),
+        discord.Embed(
+            title="🔊 คู่มือ Sun — เสียงและผู้ดูแลระบบ",
+            description=(
+                "• `/move channel` — ย้ายตัวเองเข้าสายเสียงที่เลือก\n"
+                "• `/gather channel` — รวมสมาชิกจากทุกสายเสียง (เจ้าของหรือผู้มีสิทธิ์ Move Members)\n"
+                "• `/join channel` — ให้บอทเข้าห้องเสียง\n"
+                "• `/leave` — ให้บอทออกจากห้องเสียง\n"
+                "• `/calltime member` — ดูเวลาสะสมในห้องเสียง\n"
+                "• `/setlog channel` — ตั้งห้อง log (เจ้าของเท่านั้น)\n"
+                "• `/system_on` — เปิดระบบ (เจ้าของเท่านั้น)\n"
+                "• `/system_off` — ปิดระบบ (เจ้าของเท่านั้น)\n"
+                "• `/botoutallserver` — จัดการการออกจากเซิร์ฟเวอร์ (เจ้าของเท่านั้น)\n\n"
+                "**วิธีใช้:** พิมพ์ `/` แล้วเลือกคำสั่ง จากนั้นกรอกตัวเลือกที่ Discord แสดง "
+                "คำสั่งที่มี member, role หรือ channel ให้เลือกจากรายการบนหน้าจอ\n\n"
+                "**หมายเหตุ:** คำสั่งที่ระบุว่าเจ้าของเท่านั้นจะใช้ได้เฉพาะเจ้าของบอท"
+            ),
+            color=discord.Color.blurple(),
+        ),
+    ]
+    await interaction.response.send_message(embeds=pages, ephemeral=True)
+
+
 if __name__ == "__main__":
     if not TOKEN:
         raise SystemExit(
