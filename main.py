@@ -7096,9 +7096,9 @@ async def other(interaction: discord.Interaction):
             title="🛡️ คู่มือ Sun — Role และการดูแลสมาชิก",
             description=(
                 "• `/role_profiles` — แสดงรูปโปรไฟล์สมาชิกใน role ที่เลือก\n"
-                "• `/backup_roles member` — สำรอง Role แล้วลบ Role ที่จัดการได้ (เจ้าของเท่านั้น)\\n"
-                "• `/restore_roles member` — คืน Role จาก JSON (เจ้าของเท่านั้น)\\n"
-                "• `/check_roles member` — ตรวจสอบข้อมูลสำรอง Role (เจ้าของเท่านั้น)\\n"
+                "• `/backup_roles member` — สำรอง Role แล้วลบ Role ที่จัดการได้ (เจ้าของเท่านั้น)\n"
+                "• `/restore_roles member` — คืน Role จาก JSON (เจ้าของเท่านั้น)\n"
+                "• `/check_roles member` — ตรวจสอบข้อมูลสำรอง Role (เจ้าของเท่านั้น)\n"
                 "• `/role_add member role` — เพิ่ม role ให้สมาชิก (เจ้าของเท่านั้น)\n"
                 "• `/role_remove member role` — ลบ role จากสมาชิก (เจ้าของเท่านั้น)\n"
                 "• `/role_add_all` — เพิ่ม role ให้สมาชิกทั้งหมด (เจ้าของเท่านั้น)\n"
