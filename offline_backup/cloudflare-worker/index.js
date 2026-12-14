@@ -1,5 +1,5 @@
 const API = "https://discord.com/api/v10";
-const OWNER_PERMISSION = 1n << 3n;
+const ADMINISTRATOR_PERMISSION = 1n << 3n;
 const MANAGE_ROLES_PERMISSION = 1n << 28n;
 const EPHEMERAL = 64;
 
@@ -163,7 +163,7 @@ async function roleChange(interaction, command, env) {
   if (!memberId || !roleId) return "❌ กรุณาเลือกสมาชิกและ role ให้ครบ";
 
   try {
-    const [botUser, botMember, roles, target] = await Promise.all([
+    const [botUser, roles, target] = await Promise.all([
       discordApi(env, "/users/@me"),
       null,
       discordApi(env, `/guilds/${guildId}/roles`),
@@ -190,7 +190,7 @@ async function roleChange(interaction, command, env) {
     for (const item of roles) {
       if (botRoleIds.has(String(item.id))) permissions |= BigInt(item.permissions || "0");
     }
-    if (!(permissions & OWNER_PERMISSION) && !(permissions & MANAGE_ROLES_PERMISSION)) {
+    if (!(permissions & ADMINISTRATOR_PERMISSION) && !(permissions & MANAGE_ROLES_PERMISSION)) {
       return "❌ บอทสำรองยังไม่มีสิทธิ์ Manage Roles";
     }
 
