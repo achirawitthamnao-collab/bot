@@ -59,7 +59,6 @@ from ai_text_utils import (
 from voice_tracking import (
     voice_time_data, active_voice_sessions, add_voice_time, format_duration,
 )
-
 # ===== CONFIG =====
 # Bot owners are configured through OWNER_IDS (comma-separated) or OWNER_ID.
 # Keep the original owner as a safe fallback so a missing Render variable
