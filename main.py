@@ -2,7 +2,6 @@ import discord
 from discord.ext import commands, tasks
 from discord import app_commands
 import os
-import csv
 import time
 import re
 import random
@@ -33,7 +32,6 @@ try:
     import apply_system
 except ImportError:
     apply_system = None  # optional — bot still runs without apply_system
-from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 load_dotenv()
 
@@ -54,7 +52,7 @@ _cfg = load_config()
 from scam_image_guard import scan_message
 from ai_text_utils import (
     _extract_code_blocks, _strip_code_blocks, _smart_split,
-    _extract_json_php, _fence_lang_for,
+    _fence_lang_for,
 )
 from voice_tracking import (
     voice_time_data, active_voice_sessions, add_voice_time, format_duration,
@@ -62,9 +60,6 @@ from voice_tracking import (
 from moderation_utils import (
     normalize, contains_bad_word, detect_reply_lang, log_violation,
     is_spam_exempt, check_spam,
-)
-from role_profile_render import (
-    _profile_font, _profile_text, _render_role_profile_images,
 )
 
 # ===== CONFIG =====
@@ -231,14 +226,6 @@ def _save_custom_forms():
     save_config(cfg)
 
 
-def _save_character_forms():
-    _save_custom_forms()
-
-
-def _save_character_roles():
-    _save_custom_forms()
-
-
 def _sanitize_questions(questions) -> list[dict]:
     clean = []
     for q in (questions or [])[:5]:
@@ -273,27 +260,6 @@ def _get_form(guild_id: int | str, form_id: str) -> dict | None:
         data.get("button_label") or "ยืนยันตัวตนตรงนี้นา, click ✅"
     )[:80]
     return data
-
-
-def _guild_form(guild_id: int | str) -> dict:
-    """Back-compat: return the 'character' form or the first form."""
-    forms = CUSTOM_FORMS.get(str(guild_id), {})
-    if "character" in forms:
-        return _get_form(guild_id, "character") or {}
-    if forms:
-        fid = next(iter(forms))
-        return _get_form(guild_id, fid) or {}
-    return {
-        "form_id": "character",
-        "name": "แนะนำตัว",
-        "title": "แนะนำตัวคุณ",
-        "description": "พร้อมส่งมั้ยย",
-        "questions": [dict(q) for q in DEFAULT_FORM_QUESTIONS],
-        "role_id": CHARACTER_ROLES.get(str(guild_id)),
-        "panel_channel_id": None,
-        "panel_message_id": None,
-        "confirm_channel_id": None,
-    }
 
 
 def _list_forms(guild_id: int | str) -> list[tuple[str, dict]]:
