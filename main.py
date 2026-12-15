@@ -66,6 +66,7 @@ from moderation_utils import (
 from role_profile_render import (
     _profile_font, _profile_text, _render_role_profile_images,
 )
+
 # ===== CONFIG =====
 # Bot owners are configured through OWNER_IDS (comma-separated) or OWNER_ID.
 # Keep the original owner as a safe fallback so a missing Render variable
@@ -478,8 +479,6 @@ async def assign_role_on_submit(
     return f"🏷️ ได้รับ role **{role.name}** ทันทีแล้ว!"
 
 
-
-
 def _snapshot_role_profiles(guild: discord.Guild, role: discord.Role) -> list[dict]:
     members = sorted(
         [member for member in guild.members if role in member.roles],
@@ -519,8 +518,6 @@ def _snapshot_role_profiles(guild: discord.Guild, role: discord.Role) -> list[di
 
 def _save_role_profiles():
     save_document("role_profiles", role_profiles_data)
-
-
 
 
 # ===== BOT VOICE AFK TIMER =====
@@ -656,18 +653,12 @@ single_bad_words = [
 ]
 
 
-
-
 # ===== LANGUAGE DETECTION (สำหรับตอน @ บอทนอกห้อง AI) =====
 # Thai script lives in the U+0E00–U+0E7F unicode block, so a simple presence
 # check is enough to tell "user typed Thai" from "user typed English/other"
 # without needing a heavy language-detection library.
-
-
 # ===== VIOLATION LOG =====
 VIOLATION_LOG_FILE = "violations.csv"
-
-
 
 
 # ===== DISCORD LINK PATTERN (บล็อกลิงค์เซิฟเวอร์ Discord ยกเว้น invite และ gif/cdn) =====
@@ -696,8 +687,6 @@ MSG_REPEAT_SECS = 10
 URL_RE = re.compile(r"https?://\S+|(?:www\.)\S+", re.IGNORECASE)
 
 
-
-
 # ===== VOICE =====
 voice_join_spam = {}
 last_timeout = {}
@@ -724,8 +713,6 @@ async def do_timeout(member, seconds, reason):
                 )
     except Exception as e:
         print(e)
-
-
 
 
 # ===== PERIODIC CLEANUP OF IN-MEMORY SPAM-TRACKING DICTS =====
