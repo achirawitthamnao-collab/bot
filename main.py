@@ -1938,30 +1938,8 @@ async def on_message_edit(before, after):
                 )
 
 
-@bot.event
-async def on_voice_state_update(member, before, after):
-    if before.channel and before.channel != after.channel:
-        await kick_bots_if_no_humans(before.channel)
-    if after.channel and after.channel != before.channel:
-        await kick_bots_if_no_humans(after.channel)
-
-    if not SYSTEM_ENABLED or member.bot or member.id in OWNER_IDS:
-        return
-
-    if before.channel is None and after.channel is not None:
-        active_voice_sessions[member.id] = time.time()
-    elif before.channel is not None and after.channel is None:
-        start = active_voice_sessions.pop(member.id, None)
-        if start:
-            add_voice_time(member.id, time.time() - start)
-
-    # NOTE: mic mute/unmute toggling no longer triggers a timeout — users can
-    # turn their mic on/off as much as they want without being punished.
-
-    if before.channel != after.channel and after.channel:
-        if check_spam(voice_join_spam, member.id, 5, 7):
-            await do_timeout(member, 60, "ย้ายห้องรัว")
-
+from voice_events import register_voice_events
+register_voice_events(bot, globals())
 
 # ===== REACTION EVENTS =====
 @bot.event
