@@ -18,6 +18,6 @@ jobs:
         with:
           node-version: "22"
       - name: Check Python syntax
-        run: python -m py_compile main.py scam_image_guard.py ai_text_utils.py voice_tracking.py moderation_utils.py role_profile_render.py ai_commands.py role_commands.py voice_commands.py member_commands.py moderation_commands.py offline_backup/app.py offline_backup/register_commands.py
+        run: python -m py_compile main.py scam_image_guard.py ai_text_utils.py voice_tracking.py moderation_utils.py role_profile_render.py ai_commands.py role_commands.py voice_commands.py member_commands.py moderation_commands.py voice_events.py offline_backup/app.py offline_backup/register_commands.py
       - name: Check Cloudflare Worker syntax
         run: node --check offline_backup/cloudflare-worker/index.js
