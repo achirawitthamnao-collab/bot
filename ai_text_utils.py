@@ -1,5 +1,4 @@
 # Shared AI response formatting and parsing helpers.
-import json
 import re
 
 def _extract_code_blocks(text: str) -> list[tuple[str, str]]:
