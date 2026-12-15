@@ -59,6 +59,13 @@ from ai_text_utils import (
 from voice_tracking import (
     voice_time_data, active_voice_sessions, add_voice_time, format_duration,
 )
+from moderation_utils import (
+    normalize, contains_bad_word, detect_reply_lang, log_violation,
+    is_spam_exempt, check_spam,
+)
+from role_profile_render import (
+    _profile_font, _profile_text, _render_role_profile_images,
+)
 # ===== CONFIG =====
 # Bot owners are configured through OWNER_IDS (comma-separated) or OWNER_ID.
 # Keep the original owner as a safe fallback so a missing Render variable
@@ -471,22 +478,6 @@ async def assign_role_on_submit(
     return f"🏷️ ได้รับ role **{role.name}** ทันทีแล้ว!"
 
 
-def _profile_font(size: int, bold: bool = False):
-    font_paths = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-        if bold
-        else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ]
-    for path in font_paths:
-        if os.path.exists(path):
-            return ImageFont.truetype(path, size)
-    return ImageFont.load_default()
-
-
-def _profile_text(value, limit: int = 70) -> str:
-    text = str(value or "").replace("\n", " ").strip()
-    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 def _snapshot_role_profiles(guild: discord.Guild, role: discord.Role) -> list[dict]:
@@ -530,108 +521,6 @@ def _save_role_profiles():
     save_document("role_profiles", role_profiles_data)
 
 
-def _render_role_profile_images(
-    guild: discord.Guild,
-    role: discord.Role,
-    profiles: list[dict],
-    avatar_data: dict[int, bytes] | None = None,
-) -> list[io.BytesIO]:
-    width = 1500
-    row_height = 142
-    header_height = 145
-    per_image = 8
-    title_font = _profile_font(42, bold=True)
-    subtitle_font = _profile_font(24)
-    name_font = _profile_font(28, bold=True)
-    detail_font = _profile_font(21)
-    images = []
-    avatar_data = avatar_data or {}
-    avatar_size = 88
-
-    pages = max(1, (len(profiles) + per_image - 1) // per_image)
-    for page_index in range(pages):
-        page_profiles = profiles[page_index * per_image : (page_index + 1) * per_image]
-        height = header_height + max(1, len(page_profiles)) * row_height + 35
-        image = Image.new("RGB", (width, height), "#101827")
-        draw = ImageDraw.Draw(image)
-        draw.rounded_rectangle(
-            (22, 22, width - 22, height - 22), radius=24, fill="#17243a"
-        )
-        draw.text((58, 48), f"Role: {role.name}", font=title_font, fill="#f8fafc")
-        draw.text(
-            (60, 98),
-            f"{guild.name}  •  {len(profiles)} members  •  page {page_index + 1}/{pages}",
-            font=subtitle_font,
-            fill="#93c5fd",
-        )
-
-        if not page_profiles:
-            draw.text(
-                (60, header_height + 40),
-                "No members have this role.",
-                font=detail_font,
-                fill="#cbd5e1",
-            )
-
-        for row_index, profile in enumerate(page_profiles):
-            top = header_height + row_index * row_height
-            fill = "#20314d" if row_index % 2 == 0 else "#1b2a43"
-            draw.rounded_rectangle(
-                (48, top, width - 48, top + row_height - 12),
-                radius=16,
-                fill=fill,
-            )
-            avatar_bytes = avatar_data.get(profile["id"])
-            if avatar_bytes:
-                try:
-                    avatar = Image.open(io.BytesIO(avatar_bytes))
-                    if getattr(avatar, "is_animated", False):
-                        avatar.seek(0)
-                    avatar = ImageOps.fit(
-                        avatar.convert("RGBA"),
-                        (avatar_size, avatar_size),
-                        method=Image.Resampling.LANCZOS,
-                    )
-                    mask = Image.new("L", (avatar_size, avatar_size), 0)
-                    ImageDraw.Draw(mask).ellipse(
-                        (0, 0, avatar_size - 1, avatar_size - 1), fill=255
-                    )
-                    image.paste(
-                        avatar,
-                        (68, top + 19),
-                        mask,
-                    )
-                except (OSError, ValueError):
-                    draw.ellipse(
-                        (68, top + 19, 68 + avatar_size, top + 19 + avatar_size),
-                        fill="#334155",
-                    )
-
-            name = _profile_text(profile["display_name"], 42)
-            character = _profile_text(profile["character_name"], 42)
-            description = _profile_text(profile["description"], 78)
-            draw.text((178, top + 18), name, font=name_font, fill="#ffffff")
-            draw.text(
-                (178, top + 57),
-                f"@{_profile_text(profile['username'], 42)}  |  ID: {profile['id']}",
-                font=detail_font,
-                fill="#bfdbfe",
-            )
-            extra = f"Character: {character}" if character else "Character: -"
-            if description:
-                extra += f"  |  {description}"
-            draw.text(
-                (178, top + 91),
-                _profile_text(extra, 95),
-                font=detail_font,
-                fill="#cbd5e1",
-            )
-
-        output = io.BytesIO()
-        image.save(output, format="PNG", optimize=True)
-        output.seek(0)
-        images.append(output)
-    return images
 
 
 # ===== BOT VOICE AFK TIMER =====
@@ -767,71 +656,18 @@ single_bad_words = [
 ]
 
 
-def normalize(text):
-    return re.sub(r"\s+", "", text).lower()
-
-
-def contains_bad_word(raw_text: str) -> tuple[bool, str | None]:
-    """Check `raw_text` against both the single-word exact-match list and the
-    substring bad_words list. Returns (matched, matched_word_or_None) so
-    callers (on_message and on_message_edit) share exactly one place that
-    defines what counts as a bad word, instead of duplicating/drifting logic.
-    """
-    if raw_text.strip() in single_bad_words:
-        return True, raw_text.strip()
-    clean = normalize(raw_text)
-    for bad in bad_words:
-        if bad in clean:
-            return True, bad
-    return False, None
 
 
 # ===== LANGUAGE DETECTION (สำหรับตอน @ บอทนอกห้อง AI) =====
 # Thai script lives in the U+0E00–U+0E7F unicode block, so a simple presence
 # check is enough to tell "user typed Thai" from "user typed English/other"
 # without needing a heavy language-detection library.
-THAI_CHAR_RE = re.compile(r"[\u0E00-\u0E7F]")
-
-
-def detect_reply_lang(text: str) -> str:
-    """Pick which AI persona ('th' or 'en') to reply with, based on the
-    language of `text`. If the text contains any Thai characters we treat it
-    as Thai; otherwise (English or any other language) we default to the
-    English persona."""
-    return "th" if THAI_CHAR_RE.search(text or "") else "en"
 
 
 # ===== VIOLATION LOG =====
 VIOLATION_LOG_FILE = "violations.csv"
 
 
-def log_violation(violation_type, author, channel, content):
-    file_exists = os.path.isfile(VIOLATION_LOG_FILE)
-    with open(VIOLATION_LOG_FILE, "a", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
-        if not file_exists:
-            writer.writerow(
-                [
-                    "timestamp",
-                    "type",
-                    "author",
-                    "author_id",
-                    "channel",
-                    "channel_id",
-                    "content",
-                ]
-            )
-        writer.writerow(
-            [
-                datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
-                violation_type,
-                str(author),
-                author.id,
-                str(channel),
-                channel.id,
-                content,
-            ]
-        )
 
 
 # ===== DISCORD LINK PATTERN (บล็อกลิงค์เซิฟเวอร์ Discord ยกเว้น invite และ gif/cdn) =====
@@ -860,19 +696,6 @@ MSG_REPEAT_SECS = 10
 URL_RE = re.compile(r"https?://\S+|(?:www\.)\S+", re.IGNORECASE)
 
 
-def is_spam_exempt(member) -> bool:
-    """Owners and moderators should not be rate-limited by message filters."""
-    if member.id in OWNER_IDS or getattr(member, "bot", False):
-        return True
-    permissions = getattr(member, "guild_permissions", None)
-    return bool(
-        permissions
-        and (
-            permissions.administrator
-            or permissions.manage_messages
-            or permissions.manage_guild
-        )
-    )
 
 
 # ===== VOICE =====
@@ -903,11 +726,6 @@ async def do_timeout(member, seconds, reason):
         print(e)
 
 
-def check_spam(data, user_id, limit=5, sec=5):
-    now = time.time()
-    data.setdefault(user_id, []).append(now)
-    data[user_id] = [t for t in data[user_id] if now - t < sec]
-    return len(data[user_id]) >= limit
 
 
 # ===== PERIODIC CLEANUP OF IN-MEMORY SPAM-TRACKING DICTS =====
@@ -3803,7 +3621,7 @@ async def on_message(message):
     uid = message.author.id
     now = time.time()
     spam_key = (message.channel.id, uid)
-    if not is_spam_exempt(message.author):
+    if not is_spam_exempt(message.author, OWNER_IDS):
         bucket = message_spam.setdefault(spam_key, [])
         bucket.append((now, message))
         message_spam[spam_key] = [(t, m) for t, m in bucket if now - t < MSG_SPAM_SECS]
@@ -3906,7 +3724,7 @@ async def on_message(message):
         # get a reply generated for content that had already been deleted.
         return
 
-    found_bad, _word = contains_bad_word(raw)
+    found_bad, _word = contains_bad_word(raw, single_bad_words, bad_words)
     if found_bad:
         try:
             await message.delete()
@@ -4064,7 +3882,7 @@ async def on_message_edit(before, after):
     # never get caught, because those filters only ran in on_message. Now
     # edited content is run back through the same bad-word check used for
     # new messages.
-    matched, _word = contains_bad_word(after.content or "")
+    matched, _word = contains_bad_word(after.content or "", single_bad_words, bad_words)
     if matched:
         try:
             await after.delete()
