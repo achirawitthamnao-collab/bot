@@ -62,28 +62,6 @@ def _smart_split(text: str, limit: int = 1900) -> list[str]:
     return chunks
 
 
-def _extract_json_php(raw: str) -> dict:
-    """Try multiple strategies to extract a JSON object from the AI response."""
-    # 1. strip markdown fences
-    cleaned = (
-        re.sub(r"```[a-z]*", "", raw, flags=re.IGNORECASE).strip().rstrip("`").strip()
-    )
-    # 2. try direct parse
-    try:
-        return json.loads(cleaned)
-    except Exception:
-        pass
-    # 3. find the first {...} block
-    m = re.search(r"\{[\s\S]*\}", cleaned)
-    if m:
-        try:
-            return json.loads(m.group(0))
-        except Exception:
-            pass
-    # 4. nothing worked
-    raise ValueError("cannot parse JSON from AI response")
-
-
 def _fence_lang_for(category: str) -> str:
     """Pick a Discord code-fence language based on the topic category."""
     c = category.lower()
